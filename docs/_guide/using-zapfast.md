@@ -960,12 +960,11 @@ leave archived chats in place.
 The search icon in a chat's header (`Ctrl+F`) opens a pane listing that
 chat's matches, newest first. Its calendar narrows them to one day.
 
-Click the chat's name, or choose **Info** in the header menu, to open the
-info panel beside the chat. Click a contact or group photo in the header to
-open it directly in the image viewer. The info panel shows the picture,
-the number or the members, and the chat's actions. When WhatsApp lets you
-edit a group's info, use the pencil beside its description or name, or click
-the photo in the info panel to change it. Clicking a
+Click the chat header, or choose **Info** in its menu, to open the info panel
+beside the chat. It shows the picture, the number or the members, and the
+chat's actions. When WhatsApp lets you edit a group's info, change its description with the
+pencil beside it, and rename it with the
+pencil beside its name and click its photo to change it. Clicking a
 `chat.whatsapp.com` invite link shows the group and joins it without leaving
 ZapFast.
 

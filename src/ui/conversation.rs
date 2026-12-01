@@ -510,7 +510,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                 let name_pill = ui.painter().add(egui::Shape::Noop);
                 let mut text = Rect::NOTHING;
                 let mut avatar = Rect::NOTHING;
-                // A visible photo has its own action; initials still open Info.
+                // Treat the avatar, name, and subtitle as one info button.
                 let block = ui
                     .scope(|ui| {
                         // Fix the child height before centering its contents.
@@ -521,29 +521,14 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                             ),
                             Layout::left_to_right(Align::Center),
                             |ui| {
-                                let avatar_response = if let Some(picture) = picture.as_deref() {
-                                    let label = crate::i18n::gettext(app.locale, "View photo");
-                                    let response = widgets::clickable_avatar(
-                                        ui,
-                                        &palette,
-                                        &title,
-                                        &chat.id,
-                                        40.0,
-                                        Some(picture),
-                                        &label,
-                                    )
-                                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                                    .on_hover_text(label.as_ref());
-                                    if response.clicked() {
-                                        let full = app.avatar_full(&chat.id);
-                                        app.actions.push(super::info::view_photo(
-                                            full.as_deref().unwrap_or(picture),
-                                        ));
-                                    }
-                                    response
-                                } else {
-                                    widgets::avatar(ui, &palette, &title, &chat.id, 40.0, None)
-                                };
+                                let avatar_response = widgets::avatar(
+                                    ui,
+                                    &palette,
+                                    &title,
+                                    &chat.id,
+                                    40.0,
+                                    picture.as_deref(),
+                                );
                                 avatar = avatar_response.rect;
                                 if chat.disappearing_timer().is_some() {
                                     widgets::paint_disappearing_badge(
@@ -669,18 +654,9 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                     ui.painter()
                         .set(name_pill, glass(&palette, glass_rect, NAME_GLASS_RADIUS));
                 }
-                let info_rect = if picture.is_some() {
-                    block.rect.with_min_x(avatar.right())
-                } else {
-                    block.rect
-                };
                 let block = ui
-                    .interact(info_rect, ui.id().with("chat-header-info"), Sense::click())
+                    .interact(block.rect, ui.id().with("chat-header-info"), Sense::click())
                     .on_hover_cursor(egui::CursorIcon::PointingHand);
-                block.widget_info(|| {
-                    let label = crate::i18n::gettext(app.locale, "Info");
-                    egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), &label)
-                });
                 if block.clicked() {
                     app.actions.push(Action::OpenInfo(chat.id.clone()));
                 }

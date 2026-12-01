@@ -326,7 +326,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
 
 /// Opens a profile picture in the image viewer. It belongs to no message, so
 /// the viewer has no album of a chat to browse from it.
-pub(super) fn view_photo(picture: &std::path::Path) -> Action {
+fn view_photo(picture: &std::path::Path) -> Action {
     Action::PreviewImage {
         path: picture.to_path_buf(),
         chat: String::new(),

@@ -22838,34 +22838,6 @@ mod tests {
     }
 
     #[test]
-    fn the_chat_header_opens_the_photo_and_info_separately() {
-        use egui::accesskit::Role;
-        for (sample, glass) in [(0, false), (1, true)] {
-            let mut app = app();
-            let ctx = egui::Context::default();
-            ctx.enable_accesskit();
-            app.settings.glass_effect = glass;
-            let chat = SAMPLES[sample].id;
-            app.open_chat = Some(chat.into());
-            let picture = app.avatar(chat).unwrap();
-            app.attach(&ctx);
-            render(&mut app, &ctx);
-
-            press_labelled(&mut app, &ctx, "View photo", Role::Button);
-            let preview = app.image_preview.as_ref().expect("the photo opens");
-            assert_eq!(preview.path(), Some(picture.as_path()));
-            assert!(!app.info_visible());
-            assert!(app.viewer_media_chat.is_none());
-            press_key(&mut app, &ctx, egui::Key::Escape, egui::Modifiers::NONE);
-            assert!(app.image_preview.is_none());
-
-            press_labelled(&mut app, &ctx, "Info", Role::Button);
-            assert!(app.info_visible());
-            assert!(app.image_preview.is_none());
-        }
-    }
-
-    #[test]
     fn the_appearance_switch_toggles_glass_without_selecting_a_theme() {
         let mut app = app();
         app.page = Page::Settings;
