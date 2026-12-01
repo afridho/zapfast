@@ -11432,12 +11432,10 @@ impl App {
         if !status_video && self.video.message().is_some() && self.video_chat != self.open_chat {
             self.video.stop();
         }
-        // The viewer shows the open chat's media, and leaves with it.
-        if self
-            .image_preview
-            .as_ref()
-            .is_some_and(|preview| self.open_chat.as_deref() != Some(preview.chat()))
-        {
+        // A message preview leaves with its chat. Standalone photos have no chat.
+        if self.image_preview.as_ref().is_some_and(|preview| {
+            !preview.chat().is_empty() && self.open_chat.as_deref() != Some(preview.chat())
+        }) {
             self.image_preview = None;
             self.viewer_media.clear();
             self.viewer_media_chat = None;
@@ -11494,11 +11492,13 @@ impl App {
         }
         self.viewer_media.clear();
         self.viewer_media_state.clear();
-        self.viewer_media_chat = Some(preview.chat().to_owned());
-        self.backend.send(Command::LoadChatMedia {
-            chat: preview.chat().to_owned(),
-            around: Some(preview.message().to_owned()),
-        });
+        self.viewer_media_chat = (!preview.chat().is_empty()).then(|| preview.chat().to_owned());
+        if let Some(chat) = &self.viewer_media_chat {
+            self.backend.send(Command::LoadChatMedia {
+                chat: chat.clone(),
+                around: Some(preview.message().to_owned()),
+            });
+        }
         self.image_preview = Some(preview);
         self.dialog = None;
         self.picker = None;
