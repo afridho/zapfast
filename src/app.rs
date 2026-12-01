@@ -18913,13 +18913,14 @@ mod tests {
             (egui::Theme::Light, Palette::light()),
             (egui::Theme::Dark, Palette::dark()),
         ] {
-            let _ = ctx.run_ui(
+            let mut output = ctx.run_ui(
                 egui::RawInput {
                     system_theme: Some(appearance),
                     ..Default::default()
                 },
                 |_| app.apply(Action::SetGlassEffect(true), &ctx),
             );
+            output.textures_delta.clear();
             expected.glass_effect = true;
             assert_eq!(app.palette, expected);
             assert!(app.palette.vibrant());
