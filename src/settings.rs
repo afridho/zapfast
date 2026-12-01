@@ -416,6 +416,8 @@ pub struct Settings {
     /// system instead of rejecting the whole file; this marks the rest.
     #[serde(skip_serializing)]
     pub(crate) messages_theme: bool,
+    /// Add the Aurora glass effect to the selected palette.
+    pub glass_effect: bool,
     /// The interface's typeface.
     pub font: FontChoice,
     /// Windows and Linux: draw ZapFast's own title bar and window buttons
@@ -585,6 +587,7 @@ impl Default for Settings {
             version: SETTINGS_VERSION,
             theme: ThemeChoice::System,
             messages_theme: false,
+            glass_effect: false,
             font: FontChoice::System,
             custom_titlebar: false,
             interface_language: None,
@@ -1185,6 +1188,23 @@ mod tests {
         let fresh = Settings::default();
         assert_eq!(fresh.system_light_theme, None);
         assert_eq!(fresh.system_dark_theme, None);
+    }
+
+    #[test]
+    fn glass_effect_defaults_off_and_round_trips_independently_of_the_theme() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        std::fs::write(&path, r#"{"theme":"system"}"#).unwrap();
+        let mut settings = Settings::load(&path);
+        assert!(!settings.glass_effect);
+
+        for enabled in [true, false] {
+            settings.glass_effect = enabled;
+            settings.save(&path).unwrap();
+            let loaded = Settings::load(&path);
+            assert_eq!(loaded.glass_effect, enabled);
+            assert_eq!(loaded.theme, ThemeChoice::System);
+        }
     }
 
     /// The Messages theme is saved by name, and palettes cached before

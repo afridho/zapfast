@@ -83,8 +83,8 @@ struct Cli {
     demo_titlebar: bool,
 
     /// Demo view: `chat`, `phone-menu`, `empty`, `settings`, `login`,
-    /// `pair`, `shortcuts`, `about`, `info`, `mention`, `voice-presence`, `light`, or a comma-separated
-    /// mix such as `chat,light`.
+    /// `pair`, `shortcuts`, `about`, `info`, `mention`, `voice-presence`,
+    /// `light`, `dark`, `glass`, or a comma-separated mix such as `chat,light,glass`.
     #[cfg(feature = "demo")]
     #[arg(long)]
     demo_page: Option<String>,
@@ -441,12 +441,7 @@ fn run() -> eframe::Result<()> {
             // with. Demo runs keep their fixed screenshot size.
             // Decided as each window is made: it cannot become transparent
             // later.
-            let transparent = lease.peek(|app: &app::App| {
-                zapfast::backdrop::transparent_window(
-                    app.palette.vibrant(),
-                    app.palette.window.a() < 255,
-                )
-            }) || zapfast::ui::window_controls::rounds_corners();
+            let transparent = lease.peek(app::App::wants_transparent_window);
             zapfast::backdrop::set_window_transparent(transparent);
             let geometry = if demo_persistence.is_some() {
                 fastframe_shell::window::Geometry::default()
@@ -642,7 +637,7 @@ fn native_options(
         .with_icon(app_icon())
         // macOS uses a full-size content view under the traffic lights.
         .with_fullsize_content_view(true)
-        // Transparent where the Messages theme can show the desktop through
+        // Transparent where glass can show the desktop through
         // its sidebar; every other theme paints the window opaque.
         .with_transparent(transparent)
         .with_titlebar_shown(false)
@@ -669,7 +664,7 @@ struct Shell {
     window_recovery_checked: bool,
     /// Logs an update that froze the window for a moment.
     stalls: fastframe_shell::StallWatch,
-    /// Whether this window was made transparent, for the Messages theme.
+    /// Whether this window was made with a transparent surface.
     transparent: bool,
     update_receipt: Option<fastframe_update::Receipt>,
     app: fastframe_shell::Held<app::App>,
@@ -840,7 +835,6 @@ impl Shell {
             egui::Popup::open_id(ui.ctx(), zapfast::demo::phone_menu_popup_id());
         }
         app.frame_ui(ui);
-        #[cfg(target_os = "macos")]
         app.match_window_transparency(ui.ctx(), self.transparent);
         let startups: Vec<_> = app
             .accounts

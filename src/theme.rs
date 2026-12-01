@@ -90,6 +90,9 @@ pub struct Palette {
     /// WhatsApp's: only the built-in Messages palettes choose another.
     #[serde(skip)]
     pub bubbles: BubbleStyle,
+    /// An appearance setting applied after resolving the palette.
+    #[serde(skip)]
+    pub glass_effect: bool,
 }
 
 /// The shape of message bubbles.
@@ -132,6 +135,7 @@ impl Palette {
             link: Color32::from_rgb(0x53, 0xbd, 0xeb),
             read: Color32::from_rgb(0x53, 0xbd, 0xeb),
             bubbles: BubbleStyle::WhatsApp,
+            glass_effect: false,
         }
     }
 
@@ -166,6 +170,7 @@ impl Palette {
             link: Color32::from_rgb(0x64, 0xd2, 0xff),
             read: Color32::from_rgb(0x64, 0xd2, 0xff),
             bubbles: BubbleStyle::Messages,
+            glass_effect: false,
         }
     }
 
@@ -198,6 +203,7 @@ impl Palette {
             link: Color32::from_rgb(0x00, 0x66, 0xcc),
             read: Color32::from_rgb(0x00, 0x66, 0xcc),
             bubbles: BubbleStyle::Messages,
+            glass_effect: false,
         }
     }
 
@@ -231,6 +237,7 @@ impl Palette {
             // The lighter blue vanished on the green outgoing bubble.
             read: Color32::from_rgb(0x02, 0x7e, 0xb5),
             bubbles: BubbleStyle::WhatsApp,
+            glass_effect: false,
         }
     }
 
@@ -250,17 +257,19 @@ impl Palette {
         })
     }
 
-    /// Whether this is the Messages theme's glass: a frosted header, glass
-    /// pills and tints, on every platform. Whether the desktop also shows
+    /// Whether to draw a frosted header, glass pills and tints on every
+    /// platform. Whether the desktop also shows
     /// through the window is [`crate::backdrop::active`].
     pub fn vibrant(&self) -> bool {
-        self.bubbles == BubbleStyle::Messages
+        self.glass_effect || self.bubbles == BubbleStyle::Messages
     }
 
-    /// The chat list's background. Over a window's material it only darkens
-    /// it a little; without one, it is the panel's own colour.
+    /// The chat list's background. Let the ambient glow or native material
+    /// show through where enabled; otherwise use the panel's own colour.
     pub fn sidebar(&self) -> Color32 {
-        if self.vibrant() && crate::backdrop::active() {
+        if self.glass_effect {
+            self.panel.gamma_multiply(0.76)
+        } else if self.vibrant() && crate::backdrop::active() {
             self.panel.gamma_multiply(SIDEBAR_TINT)
         } else {
             self.panel
@@ -291,7 +300,7 @@ impl Palette {
     /// The conversation's background on a vibrant theme: mostly `color`,
     /// with a little of the material behind the window showing through.
     pub fn vibrant_chat(&self, color: Color32) -> Color32 {
-        color.gamma_multiply(CHAT_TINT)
+        color.gamma_multiply(if self.glass_effect { 0.72 } else { CHAT_TINT })
     }
 
     /// The veil of a vibrant header over the frosted messages under it, a
@@ -299,7 +308,9 @@ impl Palette {
     pub fn vibrant_header(&self, color: Color32) -> Color32 {
         // A light veil over dark content reads as fog where a dark one
         // reads as shade, so the light palette's is thinner.
-        color.gamma_multiply(if self.dark {
+        color.gamma_multiply(if self.glass_effect {
+            if self.dark { 0.24 } else { 0.16 }
+        } else if self.dark {
             HEADER_TINT
         } else {
             LIGHT_HEADER_TINT
@@ -309,8 +320,9 @@ impl Palette {
     /// A glass pill under a vibrant header's name or buttons: much more of
     /// `color` than the veil, so text on it reads over any picture.
     pub fn vibrant_pill(&self, color: Color32) -> Color32 {
-        // White glass reads as an opaque box well before dark glass does.
-        color.gamma_multiply(if self.dark {
+        // Aurora keeps the pill legible against the bolder ambient wash.
+        // In Messages, white glass otherwise reads as opaque sooner.
+        color.gamma_multiply(if self.glass_effect || self.dark {
             PILL_TINT
         } else {
             LIGHT_PILL_TINT

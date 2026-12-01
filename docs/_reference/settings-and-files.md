@@ -128,18 +128,22 @@ name or description, in the interface language or in English.
   messages scroll under, and photos without a bubble. Its sidebar and
   conversation show the desktop through the window where the platform
   offers a material: AppKit's on macOS, Mica on Windows 11 22H2 and later,
-  and Hyprland's blur on Linux. Elsewhere, including other Linux desktops,
-  where an unblurred desktop behind the sidebar would cost its text
-  contrast, and in a window opened before choosing it on Windows or Linux,
-  the window is opaque in the theme's colours; it turns translucent from
-  the next window. On macOS, changing between an opaque and translucent
-  theme replaces the window while keeping the current chat and connection.
+  and Hyprland's blur on Linux. Elsewhere the window stays opaque in the
+  theme's colours.
 - **Light theme** and **Dark theme**: shown only under **Follow system**,
   these pick which palette each system appearance uses. Leave them on
   **Default** for the built-in light and dark palettes, or choose any palette
   from the themes folder so, for example, your system switching to dark also
   switches ZapFast to a dark palette of your choice. On Omarchy, where Follow
   system already uses your desktop's colours, they are not shown.
+- **Glass effect** (off by default): adds a soft glow, translucent panes,
+  and a frosted chat header to the selected palette. It keeps the theme's
+  colours, message bubbles and wallpaper selection. A wallpaper image still
+  covers the glow in the conversation. Where the desktop provides a native
+  material, the effect also uses it; elsewhere the window remains opaque.
+  If the window needs to be replaced, your current chat, draft and connection
+  are kept. The Messages theme retains its own glass styling when this option
+  is off.
 - **Wallpaper**: WhatsApp's light and dark chat wallpaper colours, with or
   without doodles.
 - **Zoom**: interface scale, also `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0`.

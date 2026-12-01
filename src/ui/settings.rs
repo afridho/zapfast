@@ -370,6 +370,14 @@ fn sections(app: &App) -> Vec<Section> {
         );
     }
     appearance.row(
+        translated(locale, "Glass effect"),
+        translated(
+            locale,
+            "Add frosted surfaces and a soft glow to the selected theme.",
+        ),
+        glass_effect_switch,
+    );
+    appearance.row(
         translated(locale, "Font"),
         translated(
             locale,
@@ -2014,6 +2022,19 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
     if widgets::credit(ui, &palette, app.locale) {
         app.actions
             .push(Action::OpenUrl(widgets::AUTHOR_URL.to_owned()));
+    }
+}
+
+fn glass_effect_switch(ui: &mut egui::Ui, app: &mut App) {
+    let mut value = app.settings.glass_effect;
+    let response = widgets::switch(ui, &app.palette, &mut value);
+    theme::reveal_focus(&response);
+    response.widget_info(|| {
+        let label = crate::i18n::gettext(app.locale, "Glass effect");
+        egui::WidgetInfo::selected(egui::WidgetType::Checkbox, ui.is_enabled(), value, &label)
+    });
+    if response.changed() {
+        app.actions.push(Action::SetGlassEffect(value));
     }
 }
 

@@ -3531,6 +3531,12 @@ pub fn apply_flags(app: &mut App, page: Option<&str>) {
             "light" => {
                 app.settings.theme = ThemeChoice::Light;
             }
+            "dark" => {
+                app.settings.theme = ThemeChoice::Dark;
+            }
+            "glass" => {
+                app.settings.glass_effect = true;
+            }
             "blur" => {
                 app.settings.blur_chats = true;
             }
@@ -22831,6 +22837,28 @@ mod tests {
         assert_eq!(opened, ["https://zapfast.rocks/themes/"]);
     }
 
+    #[test]
+    fn the_appearance_switch_toggles_glass_without_selecting_a_theme() {
+        let mut app = app();
+        app.page = Page::Settings;
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        app.attach(&ctx);
+        render(&mut app, &ctx);
+
+        for enabled in [true, false] {
+            press_labelled(
+                &mut app,
+                &ctx,
+                "Glass effect",
+                egui::accesskit::Role::CheckBox,
+            );
+            assert_eq!(app.settings.glass_effect, enabled);
+            assert_eq!(app.palette.glass_effect, enabled);
+            assert_eq!(app.settings.theme, ThemeChoice::System);
+        }
+    }
+
     /// The chat list is one clickable surface: each row starts where the one
     /// above ends, with no gap or rule between them.
     #[test]
@@ -24308,6 +24336,35 @@ mod wallpaper_tests {
                 _ => None,
             })
             .collect()
+    }
+
+    #[test]
+    fn the_glass_effect_paints_over_the_default_light_and_dark_palettes() {
+        for flags in ["chat,dark,glass", "chat,light,glass"] {
+            let mut app = app();
+            let ctx = egui::Context::default();
+            apply_flags(&mut app, Some(flags));
+            app.attach(&ctx);
+            let painted = shapes(&mut app, &ctx);
+            assert!(painted.iter().any(|shape| matches!(shape, Shape::Mesh(mesh)
+                if mesh.vertices.len() == 17 * 17
+                    && mesh.vertices.first().unwrap().color != mesh.vertices.last().unwrap().color
+                    && mesh.calc_bounds().width() >= 1180.0)));
+            assert!(
+                painted
+                    .iter()
+                    .any(|shape| matches!(shape, Shape::Callback(callback)
+                if callback.rect.top() == 0.0 && callback.rect.width() > 500.0))
+            );
+            assert_eq!(app.palette.bubbles, crate::theme::BubbleStyle::WhatsApp);
+
+            app.settings.glass_effect = false;
+            let painted = shapes(&mut app, &ctx);
+            assert!(
+                !painted.iter().any(|shape| matches!(shape, Shape::Mesh(mesh)
+                if mesh.vertices.len() == 17 * 17 && mesh.calc_bounds().width() >= 1180.0))
+            );
+        }
     }
 
     /// The default Theme wallpaper is the palette's chat colour, in the chat,

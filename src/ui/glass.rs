@@ -23,6 +23,50 @@ const PASSES: usize = 1;
 /// gathers the colours behind it.
 const SATURATION: f32 = 1.3;
 
+/// The Aurora ambient sheet, tinted by the selected palette. One small mesh
+/// also supplies an opaque fallback when the desktop offers no material.
+pub fn ambient(ui: &egui::Ui, palette: &crate::theme::Palette) {
+    if !palette.glass_effect {
+        return;
+    }
+    let rect = ui.max_rect();
+    let base = if crate::backdrop::active() {
+        palette.window.gamma_multiply(0.55)
+    } else {
+        crate::backdrop::clear_color(palette.window)
+    };
+    let glows = [
+        (palette.accent, (0.12, 0.05), 0.26),
+        (palette.link, (0.9, 0.4), 0.18),
+        (palette.accent_hover, (0.4, 1.0), 0.14),
+    ];
+    const STEPS: u32 = 16;
+    let mut mesh = egui::Mesh::default();
+    for y in 0..=STEPS {
+        let down = y as f32 / STEPS as f32;
+        for x in 0..=STEPS {
+            let across = x as f32 / STEPS as f32;
+            let mut color = base;
+            for (tint, (cx, cy), strength) in glows {
+                let glow = (-6.0 * ((across - cx).powi(2) + (down - cy).powi(2))).exp();
+                color = color.lerp_to_gamma(tint, glow * strength);
+            }
+            mesh.colored_vertex(
+                rect.min + egui::vec2(across * rect.width(), down * rect.height()),
+                color,
+            );
+        }
+    }
+    for y in 0..STEPS {
+        for x in 0..STEPS {
+            let i = y * (STEPS + 1) + x;
+            mesh.add_triangle(i, i + 1, i + STEPS + 2);
+            mesh.add_triangle(i, i + STEPS + 2, i + STEPS + 1);
+        }
+    }
+    ui.painter().add(egui::Shape::mesh(mesh));
+}
+
 /// A paint callback that frosts `rect`, the bottom `fade` points easing from
 /// blurred to sharp.
 pub fn shape(rect: egui::Rect, fade: f32) -> egui::Shape {

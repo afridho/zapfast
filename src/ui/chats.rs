@@ -33,8 +33,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         app.settings.sidebar_width = width;
         app.actions.push(Action::SettingsChanged);
     }
-    // Separate the panel from the conversation, as the header's line does.
-    widgets::paint_edge_beside(ui, &palette, response.response.rect);
+    if !palette.glass_effect {
+        // Separate the panel from the conversation, as the header's line does.
+        widgets::paint_edge_beside(ui, &palette, response.response.rect);
+    }
 }
 
 /// The chat list across the whole window, when the window is too narrow to
@@ -43,8 +45,13 @@ pub fn full_show(app: &mut App, ui: &mut egui::Ui) {
     search_keyboard(app, ui);
     let palette = app.palette;
     super::rail::show(app, ui, false);
+    let fill = if palette.glass_effect {
+        palette.sidebar()
+    } else {
+        palette.panel
+    };
     egui::CentralPanel::default()
-        .frame(Frame::new().fill(palette.panel).inner_margin(Margin::ZERO))
+        .frame(Frame::new().fill(fill).inner_margin(Margin::ZERO))
         .show(ui, |ui| {
             egui::Panel::top("narrow-chat-header")
                 .show_separator_line(false)

@@ -1565,13 +1565,14 @@ impl App {
         active: usize,
         waker: Waker,
     ) -> Self {
-        let palette = settings
+        let mut palette = settings
             .cached_palette()
             .unwrap_or_else(|| match settings.theme {
                 ThemeChoice::Light => Palette::light(),
                 ThemeChoice::Messages => Palette::messages(),
                 _ => Palette::dark(),
             });
+        palette.glass_effect = settings.glass_effect;
         let locale = crate::i18n::resolve(settings.interface_language);
         // With a password set, ZapFast starts locked.
         let app_lock = crate::app_lock::AppLock::new(settings.app_lock_hash.is_some());
@@ -7646,7 +7647,7 @@ impl App {
                     == egui::Theme::Dark
             }
         };
-        let palette = self
+        let mut palette = self
             .settings
             .cached_palette()
             .or_else(|| self.settings.system_mode_palette(dark))
@@ -7663,6 +7664,7 @@ impl App {
                     Palette::light()
                 }
             });
+        palette.glass_effect = self.settings.glass_effect;
         if crate::theme::apply_text_rendering_change(ctx) {
             self.applied_dark = None;
         }
@@ -10162,6 +10164,12 @@ impl App {
                 self.mark_settings_dirty();
                 self.apply_theme(ctx);
             }
+            Action::SetGlassEffect(enabled) => {
+                self.settings.glass_effect = enabled;
+                self.mark_settings_dirty();
+                self.apply_theme(ctx);
+                ctx.request_repaint();
+            }
             Action::SetFont(choice) => {
                 self.settings.font = choice;
                 self.mark_settings_dirty();
@@ -11989,14 +11997,15 @@ impl App {
         self.toast_error(format!("Could not record: {error}"));
     }
 
-    /// Replace a macOS window when the selected theme needs a different surface.
-    #[cfg(target_os = "macos")]
+    /// The same surface choice is used at creation and when appearance changes.
+    pub fn wants_transparent_window(&self) -> bool {
+        crate::backdrop::transparent_window(self.palette.vibrant(), self.palette.window.a() < 255)
+            || crate::ui::window_controls::rounds_corners()
+    }
+
+    /// Replace the window if its transparency no longer matches the appearance.
     pub fn match_window_transparency(&mut self, ctx: &egui::Context, transparent: bool) {
-        let wanted = crate::backdrop::transparent_window(
-            self.palette.vibrant(),
-            self.palette.window.a() < 255,
-        );
-        if wanted != transparent && !self.reopen && !self.window_hidden {
+        if self.wants_transparent_window() != transparent && !self.reopen && !self.window_hidden {
             self.reopen = true;
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
@@ -18893,7 +18902,37 @@ mod tests {
         );
     }
 
-    #[cfg(target_os = "macos")]
+    #[test]
+    fn glass_effect_keeps_the_default_palettes_and_the_current_draft() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        app.open_chat = Some("test-chat".into());
+        app.composer = "Unsent draft".into();
+        app.settings.theme = ThemeChoice::System;
+        for (appearance, mut expected) in [
+            (egui::Theme::Light, Palette::light()),
+            (egui::Theme::Dark, Palette::dark()),
+        ] {
+            let _ = ctx.run_ui(
+                egui::RawInput {
+                    system_theme: Some(appearance),
+                    ..Default::default()
+                },
+                |_| app.apply(Action::SetGlassEffect(true), &ctx),
+            );
+            expected.glass_effect = true;
+            assert_eq!(app.palette, expected);
+            assert!(app.palette.vibrant());
+            expected.glass_effect = false;
+            app.apply(Action::SetGlassEffect(false), &ctx);
+            assert_eq!(app.palette, expected);
+            assert!(!app.palette.vibrant());
+            assert_eq!(app.settings.theme, ThemeChoice::System);
+        }
+        assert_eq!(app.open_chat.as_deref(), Some("test-chat"));
+        assert_eq!(app.composer, "Unsent draft");
+    }
+
     #[test]
     fn switching_transparency_reopens_the_window_without_losing_the_chat() {
         use fastframe_shell::{Closed, Resident};
@@ -18901,12 +18940,13 @@ mod tests {
         let mut app = app();
         app.open_chat = Some("test-chat".into());
         app.palette = crate::theme::Palette::messages();
-        app.match_window_transparency(&ctx, false);
+        let wanted = app.wants_transparent_window();
+        app.match_window_transparency(&ctx, !wanted);
         assert_eq!(app.closed(), Closed::Reopen);
         assert_eq!(app.open_chat.as_deref(), Some("test-chat"));
 
         app.reopen = false;
-        app.match_window_transparency(&ctx, true);
+        app.match_window_transparency(&ctx, wanted);
         assert!(!app.reopen, "a matching window stays open");
         app.palette = crate::theme::Palette::dark();
         app.match_window_transparency(&ctx, true);
@@ -18916,7 +18956,7 @@ mod tests {
         app.reopen = false;
         app.window_hidden = true;
         app.palette = crate::theme::Palette::messages();
-        app.match_window_transparency(&ctx, false);
+        app.match_window_transparency(&ctx, !wanted);
         assert!(!app.reopen, "a hidden window needs no replacement");
     }
 

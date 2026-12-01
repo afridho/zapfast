@@ -1,10 +1,10 @@
-//! The translucent window behind the Messages theme, with what each platform
+//! The translucent window behind glass appearances, with what each platform
 //! offers: AppKit's sidebar material on macOS, Mica through DWM on Windows,
 //! and on Hyprland a transparent window its compositor blurs. Elsewhere, or
 //! where the platform refuses, the window stays opaque in the theme's
 //! colours, which still looks right.
 //!
-//! The theme draws its frosted header, glass and tints itself, everywhere;
+//! ZapFast draws the frosted header, glass and tints itself, everywhere;
 //! only whether the desktop shows through the window is decided here, once
 //! per frame, and [`active`] tells the rest of the interface.
 
@@ -12,22 +12,20 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 
-/// Whether the desktop shows through the window this frame: the Messages
-/// theme is on and the platform gave the window its material.
+/// Whether the platform supplied a native glass material this frame.
 pub fn active() -> bool {
     ACTIVE.load(Ordering::Relaxed)
 }
 
-/// Whether to make the window transparent when it is created. The Messages
-/// theme needs it where the platform can show the desktop through it. On
+/// Whether to make the window transparent when it is created. Glass needs
+/// it where the platform can show the desktop through it. On
 /// macOS and Linux a theme whose window colour has alpha (`see_through`)
 /// also needs it: it shows the desktop, which a compositor may blur. On an
 /// opaque surface its translucent pixels are never composited and leave
 /// trails (#593). Other themes keep the opaque window they had. Transparency
-/// cannot be added to a window later, so macOS replaces the window when a
-/// theme changes this choice.
-pub fn transparent_window(messages: bool, see_through: bool) -> bool {
-    (messages && platform::may_show_through())
+/// cannot be added to a window later, so a change replaces the window.
+pub fn transparent_window(glass: bool, see_through: bool) -> bool {
+    (glass && platform::may_show_through())
         || (see_through && cfg!(any(target_os = "macos", target_os = "linux")))
 }
 
@@ -152,7 +150,7 @@ mod platform {
             wanted && set.is_ok() && extended.is_ok()
         };
         if wanted && !accepted {
-            log::info!("Mica is unavailable here; the Messages theme stays opaque");
+            log::info!("Mica is unavailable here; the window stays opaque");
         }
         *applied = Some((key.0, key.1, key.2, accepted));
         accepted
