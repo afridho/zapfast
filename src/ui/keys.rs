@@ -31,6 +31,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
     let editing_text = ctx.text_edit_focused();
     let find = find_action(app);
     let archive = archive_action(app);
+    let picker = picker_action(app);
     let next_account = next_account_action(app);
     let composer_focused = ctx.memory(|memory| memory.has_focus(egui::Id::new("composer-text")));
     // Home/End (and Ctrl+End) move the text cursor in a field with text in
@@ -101,6 +102,9 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
             && app.recording.is_none()
         {
             key(Modifiers::COMMAND, Key::L, Action::FocusComposer);
+        }
+        if let Some(picker) = picker {
+            key(Modifiers::COMMAND, Key::S, picker);
         }
         if let Some(archive) = archive {
             key(Modifiers::COMMAND, Key::E, archive);
@@ -1049,6 +1053,25 @@ fn archive_action(app: &App) -> Option<Action> {
     Some(Action::SetArchived(chat.id.clone(), !chat.archived))
 }
 
+/// Ctrl+S opens the composer's picker on its last tab, or closes it.
+fn picker_action(app: &App) -> Option<Action> {
+    if let Some(tab) = app.picker {
+        return Some(Action::TogglePicker(tab));
+    }
+    if !app.chat_view()
+        || app.dialog.is_some()
+        || app.show_update
+        || app.reaction_target.is_some()
+        || app.recording.is_some()
+        || app.editing.is_some()
+    {
+        return None;
+    }
+    let chat = app.chat(app.open_chat.as_deref()?)?;
+    chat.can_send()
+        .then_some(Action::TogglePicker(app.settings.picker_tab))
+}
+
 /// Ctrl+Shift+A shows the next linked number, in the switcher's order and
 /// wrapping after the last. An account still being added is left through
 /// its own Cancel, not by this shortcut.
@@ -1114,6 +1137,7 @@ pub const SHORTCUTS: &[(&str, &str)] = &[
         "Walk the open chat's search results and jump to one",
     ),
     ("Ctrl+L", "Focus the message input"),
+    ("Ctrl+S", "Open or close emoji, GIFs, and stickers"),
     ("Alt+↑ / Alt+↓", "Previous / next chat"),
     ("Ctrl+Shift+[ / ]", "Previous / next chat, as in WhatsApp"),
     ("Ctrl+1..9", "Open a chat by its position in the chat list"),

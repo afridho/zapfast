@@ -503,6 +503,8 @@ pub struct Settings {
     pub show_shortcut_hints: bool,
     /// Recently used emoji, newest first.
     pub recent_emoji: Vec<String>,
+    /// The composer picker's tab last opened, where the emoji button opens it.
+    pub picker_tab: crate::model::PickerTab,
     /// Emoji reaction usage on this device, most-used first (recent breaks ties).
     pub reaction_emoji: Vec<(String, u32)>,
     /// User GIPHY API key. Empty uses the optional built-in key.
@@ -618,6 +620,7 @@ impl Default for Settings {
             last_chat: None,
             show_shortcut_hints: true,
             recent_emoji: Vec::new(),
+            picker_tab: crate::model::PickerTab::Emoji,
             reaction_emoji: Vec::new(),
             giphy_key: String::new(),
             keep_running_in_background: true,
